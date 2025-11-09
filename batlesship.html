@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batalha Naval Épica</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Roboto:wght@400;500&display=swap');
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+       
+        .ocean {
+            position: absolute;
+            bottom: 0; left: 0; width: 100%; height: 200px;
+            background: linear-gradient(to top, #0a2d4a 0%, transparent 100%);
+            overflow: hidden;
+            z-index: 0;
+        }
+        .wave {
+            position: absolute;
+            bottom: 0; width: 200%; height: 150px;
+            background: url('data:image/svg+xml;utf8,<svg viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0,0 C300,100 900,0 1200,80 L1200,120 L0,120 Z" fill="%23154d6e" opacity="0.6"/></svg>') repeat-x;
+            animation: wave 7s linear infinite;
+        }
+        .wave:nth-child(2) { animation: wave 10s linear infinite reverse; opacity: 0.4; height: 100px; }
+        @keyframes wave { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+        .container { position: relative; z-index: 1; padding: 20px; max-width: 1000px; margin: 0 auto; }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            text-align: center;
+            font-size: 3rem;
+            margin: 20px 0;
+            text-shadow: 0 0 15px #00f7ff, 0 0 30px #00f7ff;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        @keyframes glow { from { text-shadow: 0 0 10px #00f7ff; } to { text-shadow: 0 0 25px #00f7ff, 0 0 40px #00f7ff; } }
+
+        #game {
+            display: flex; justify-content: center; gap: 50px; flex-wrap: wrap;
+            margin: 30px 0;
+        }
+        .board {
+            background: rgba(0,0,0,0.5);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            backdrop-filter: blur(10px);
+            border: 2px solid #00f7ff;
+        }
+        .board h3 {
+            text-align: center; margin-bottom: 15px; font-size: 1.5rem;
+            color: #00f7ff; text-shadow: 0 0 10px #00f7ff;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 60px);
+            gap: 3px;
+            background: #111;
+            padding: 10px;
+            border-radius: 12px;
+            box-shadow: inset 0 0 20px rgba(0,247,255,0.3);
+        }
+        .cell {
+            width: 60px; height: 60px;
+            background: #1a3a5e;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+        .cell:hover { transform: scale(1.1); box-shadow: 0 0 20px #00f7ff; }
+
+       
+        .miss { background: #003366 !important; }
+        .miss::after { content: 'O'; color: #66ccff; animation: splash 0.6s ease; }
+        .hit { background: #c00 !important; }
+        .hit::after { content: 'X'; color: #fff; animation: explode 0.8s ease; }
+        .ship { background: #0a0 !important; }
+        .ship::after { content: 'N'; color: #fff; }
+
+        @keyframes splash {
+            0% { transform: scale(0); opacity: 1; }
+            70% { transform: scale(1.5); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes explode {
+            0% { transform: scale(0) rotate(0); opacity: 1; }
+            50% { transform: scale(2) rotate(180deg); }
+            100% { transform: scale(1) rotate(360deg); opacity: 1; }
+        }
+
+        .particle {
+            position: absolute; width: 6px; height: 6px;
+            background: #ff0; border-radius: 50%;
+            pointer-events: none;
+            animation: particle 0.8s ease-out forwards;
+        }
+        @keyframes particle {
+            to { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+        }
+
+        #controls {
+            text-align: center; margin: 20px 0;
+        }
+        button {
+            padding: 14px 30px; font-size: 1.2rem; font-weight: bold;
+            background: linear-gradient(45deg, #00f7ff, #0099cc);
+            color: #000; border: none; border-radius: 50px;
+            cursor: pointer; box-shadow: 0 5px 15px rgba(0,247,255,0.4);
+            transition: all 0.3s; margin: 0 10px;
+        }
+        button:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0,247,255,0.6); }
+        button:active { transform: translateY(1px); }
+
+        #status {
+            text-align: center; font-size: 1.4rem; margin: 20px;
+            padding: 15px; background: rgba(0,0,0,0.5); border-radius: 15px;
+            min-height: 30px; backdrop-filter: blur(5px);
+            border: 1px solid #00f7ff;
+        }
+
+        .win { color: #0f0; text-shadow: 0 0 20px #0f0; animation: pulse 1s infinite; }
+        .lose { color: #f00; text-shadow: 0 0 20px #f00; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.7; } }
+
+        @media (max-width: 700px) {
+            .grid { grid-template-columns: repeat(5, 50px); }
+            .cell { width:50px; height:50px; font-size:24px; }
+            h1 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="ocean">
+        <div class="wave"></div>
+        <div class="wave"></div>
+    </div>
+
+    <div class="container">
+        <h1>BATALHA NAVAL ÉPICA</h1>
+
+        <div id="game">
+            <div class="board">
+                <h3>Seu Oceano</h3>
+                <div id="playerGrid" class="grid"></div>
+            </div>
+            <div class="board">
+                <h3>Inimigo – Atire!</h3>
+                <div id="enemyGrid" class="grid"></div>
+            </div>
+        </div>
+
+        <div id="controls">
+            <button id="startBtn">NOVA PARTIDA</button>
+            <button id="soundBtn">Som ON</button>
+        </div>
+
+        <div id="status">Clique em "NOVA PARTIDA" para começar!</div>
+    </div>
+
+    <script>
+        const SIZE = 5;
+        const SHIPS = 3;
+        let playerBoard = [], enemyBoard = [], playerShots = [], enemyShots = [];
+        const statusEl = document.getElementById('status');
+        let soundEnabled = true;
+
+       
+        function playSound(isHit) {
+            if (!soundEnabled) return;
+           
+        }
+
+        function initBoards() {
+            playerBoard = Array.from({length:SIZE},()=>Array(SIZE).fill(0));
+            enemyBoard  = Array.from({length:SIZE},()=>Array(SIZE).fill(0));
+            playerShots = Array.from({length:SIZE},()=>Array(SIZE).fill(-1));
+            enemyShots  = Array.from({length:SIZE},()=>Array(SIZE).fill(-1));
+        }
+
+        function placeShips(board) {
+            let placed = 0;
+            while (placed < SHIPS) {
+                const r = Math.floor(Math.random()*SIZE);
+                const c = Math.floor(Math.random()*SIZE);
+                if (board[r][c]===0) { board[r][c]=1; placed++; }
+            }
+        }
+
+        function createGrid(id, clickable) {
+            const grid = document.getElementById(id);
+            grid.innerHTML = '';
+            for (let i=0;i<SIZE;i++) {
+                for (let j=0;j<SIZE;j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = i;
+                    cell.dataset.col = j;
+                    if (clickable) cell.addEventListener('click', playerAttack);
+                    grid.appendChild(cell);
+                }
+            }
+        }
+
+        function drawBoard(id, board, shots, showShips) {
+            const cells = document.querySelectorAll(`#${id} .cell`);
+            cells.forEach((cell, idx) => {
+                const i = Math.floor(idx / SIZE), j = idx % SIZE;
+                cell.innerHTML = '';
+                cell.className = 'cell';
+
+                if (shots[i][j] !== -1) {
+                    const isHit = shots[i][j] === 1;
+                    cell.classList.add(isHit ? 'hit' : 'miss');
+                    cell.innerHTML = isHit ? 'X' : 'O';
+                    if (isHit) createExplosion(cell);
+                    playSound(isHit);
+                } else if (showShips && board[i][j]) {
+                    cell.classList.add('ship');
+                    cell.innerHTML = 'N';
+                }
+            });
+        }
+
+        function createExplosion(cell) {
+            for (let k=0; k<8; k++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                const angle = k * 45;
+                const dist = 30 + Math.random()*20;
+                p.style.setProperty('--dx', `${Math.cos(angle*Math.PI/180)*dist}px`);
+                p.style.setProperty('--dy', `${Math.sin(angle*Math.PI/180)*dist}px`);
+                cell.appendChild(p);
+                setTimeout(() => p.remove(), 800);
+            }
+        }
+
+        function playerAttack(e) {
+            const r = +e.target.dataset.row, c = +e.target.dataset.col;
+            if (playerShots[r][c] !== -1) return;
+
+            const hit = enemyBoard[r][c] === 1;
+            playerShots[r][c] = hit ? 1 : 0;
+            drawBoard('enemyGrid', enemyBoard, playerShots, false);
+
+            if (checkWin(playerShots)) {
+                statusEl.textContent = 'VITÓRIA TOTAL! Você destruiu a frota inimiga!';
+                statusEl.className = 'win';
+                return;
+            }
+
+            statusEl.textContent = hit ? 'ACERTO CRÍTICO!' : 'Água...';
+            setTimeout(enemyTurn, 1000);
+        }
+
+        function enemyTurn() {
+            let r, c;
+            do {
+                r = Math.floor(Math.random()*SIZE);
+                c = Math.floor(Math.random()*SIZE);
+            } while (enemyShots[r][c] !== -1);
+
+            const hit = playerBoard[r][c] === 1;
+            enemyShots[r][c] = hit ? 1 : 0;
+            drawBoard('playerGrid', playerBoard, enemyShots, true);
+
+            if (checkWin(enemyShots)) {
+                statusEl.textContent = 'DERROTA! O inimigo afundou sua frota!';
+                statusEl.className = 'lose';
+                return;
+            }
+
+            statusEl.textContent = hit ? 'INIMIGO ACERTOU!' : 'Inimigo errou!';
+            setTimeout(() => statusEl.textContent = 'Sua vez! Atire!', 1500);
+        }
+
+        function checkWin(shots) {
+            return shots.flat().filter(x => x===1).length === SHIPS;
+        }
+
+        function startGame() {
+            initBoards();
+            placeShips(playerBoard);
+            placeShips(enemyBoard);
+            createGrid('playerGrid', false);
+            createGrid('enemyGrid', true);
+            drawBoard('playerGrid', playerBoard, enemyShots, true);
+            drawBoard('enemyGrid', enemyBoard, playerShots, false);
+            statusEl.textContent = 'PRONTO PARA O COMBATE! Atire no inimigo!';
+            statusEl.className = '';
+        }
+
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('soundBtn').addEventListener('click', function() {
+            soundEnabled = !soundEnabled;
+            this.textContent = soundEnabled ? 'Som ON' : 'Som OFF';
+        });
+    </script>
+</body>
+</html>
